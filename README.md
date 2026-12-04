@@ -38,6 +38,39 @@ Inspired by [d0tslash](https://github.com/d0tslash) and **H.A.R.D** (Hackers Aga
 
 ---
 
+## 📱 Phone Web Tools (flash & control from your phone)
+
+No PC and no toolchain — flash the firmware and run the full control UI straight
+from an Android phone over USB-OTG. Served from GitHub Pages:
+
+- **Landing:** https://popshark1.github.io/Remote-ID-Spoofer/
+- **Flasher:** https://popshark1.github.io/Remote-ID-Spoofer/flasher.html
+- **Control:** https://popshark1.github.io/Remote-ID-Spoofer/rid-control.html
+- **Android APK (TWA):** [Releases → `apk-latest`](https://github.com/popshark1/Remote-ID-Spoofer/releases/tag/apk-latest)
+
+**Requirements:** Chrome on Android (or desktop Chrome/Edge) and a USB-OTG **data**
+cable. iPhone/Safari is not supported (no WebUSB / Web Serial). Firmware for every
+board is compiled in CI and served next to the flasher, so it flashes in one tap.
+
+### Flash
+1. Open the **Flasher** in Chrome and connect the board via USB-OTG.
+2. Pick your board from the list.
+3. Tap **Connect**, then **⬇ Flash ready firmware** (or upload your own `.bin`).
+4. Not detected? Hold **BOOT** (**G0** on Stamp S3) while plugging in, then retry.
+
+### Control
+1. Open the **Control** app and tap **Connect ESP (USB)**.
+2. Enter a Remote ID, altitude and speed.
+3. **Set Pilot Location** → tap the map (on mobile the panel auto-closes so the map is tappable).
+4. Tap the map to drop a flight path (≥2 points), then **Panels → Play**.
+5. Optional: Band (2.4/5GHz), the variation engine, and Swarm (up to 20 drones).
+
+> The control app speaks the same serial JSON protocol the firmware already parses,
+> so no firmware change is needed. These web tools are a browser (WebUSB / Web Serial)
+> alternative to the Flask UI below.
+
+---
+
 ## Overview
 
 This project provides:
@@ -97,8 +130,11 @@ This project provides:
 | **M5Stack Stamp S3** | WiFi 4 | 2.4GHz only | GPIO1 (wire your own) | GPIO21 (SK6812 NeoPixel RGB) |
 | **LuatOS ESP32-C3** | WiFi 4 | 2.4GHz only | GPIO8 | GPIO12 (D4, active HIGH) |
 | **Seeed XIAO ESP32-C5** | WiFi 6 | 2.4 + 5GHz | GPIO25 (D2) | GPIO27 (active HIGH) |
+| **ESP32-C5-WIFI6-KIT / DevKitC-1** (N16R8/N32R8) | WiFi 6 | 2.4 + 5GHz | GPIO1 (wire your own) | GPIO27 (WS2812 RGB) |
 
-Pin mapping and band capability auto-detected at compile time.
+Pin mapping and band capability auto-detected at compile time. The ESP32-C5-WIFI6-KIT
+(Waveshare) and Espressif ESP32-C5-DevKitC-1 share a profile (`esp32c5_wifi6_kit`,
+32MB flash, addressable RGB on GPIO27).
 
 ### Optional
 - Passive buzzer for audio feedback (D2/XIAO, GPIO1 on M5Stack Stamp S3, GPIO8 on LuatOS ESP32-C3)
