@@ -19,71 +19,55 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Single job: build firmware for every board, stage the binaries into docs/,
+# then deploy docs/ to Pages. Kept in one job so the only run artifact is the
+# Pages artifact (avoids the "multiple/0 github-pages artifacts" races that
+# happen when extra build artifacts share the run).
 jobs:
-  # Compile firmware for every supported board so the web flasher can
-  # fetch a ready binary (no manual .bin upload needed).
-  firmware:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        env: [seeed_xiao_esp32s3, seeed_xiao_esp32c5, m5stack_stamps3, luatos_esp32c3]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install PlatformIO
-        run: pip install --upgrade platformio
-      - name: Build ${{ matrix.env }}
-        run: pio run -e ${{ matrix.env }}
-      - name: Collect flash binaries
-        run: |
-          set -e
-          OUT="fw/${{ matrix.env }}"
-          B=".pio/build/${{ matrix.env }}"
-          mkdir -p "$OUT"
-          cp "$B/bootloader.bin" "$OUT/"
-          cp "$B/partitions.bin" "$OUT/"
-          cp "$B/firmware.bin"   "$OUT/"
-          BOOT_APP0="$(find "$HOME/.platformio/packages" -name boot_app0.bin | head -1)"
-          cp "$BOOT_APP0" "$OUT/boot_app0.bin"
-          ls -l "$OUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: firmware-${{ matrix.env }}
-          path: fw/${{ matrix.env }}
-          if-no-files-found: warn
-
-  deploy:
-    needs: firmware
-    if: always()
+  build-deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download built firmware
-        uses: actions/download-artifact@v4
+
+      - uses: actions/setup-python@v5
         with:
-          path: _fw
-          pattern: firmware-*
-      - name: Stage firmware into docs/firmware/<env>/
+          python-version: '3.12'
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build firmware for all boards
         run: |
-          mkdir -p docs/firmware
-          for d in _fw/firmware-*; do
-            [ -d "$d" ] || continue
-            env="$(basename "$d" | sed 's/^firmware-//')"
-            mkdir -p "docs/firmware/$env"
-            cp "$d"/*.bin "docs/firmware/$env/" 2>/dev/null || true
+          set +e
+          for ENV in seeed_xiao_esp32s3 seeed_xiao_esp32c5 m5stack_stamps3 luatos_esp32c3; do
+            echo "::group::build $ENV"
+            pio run -e "$ENV"
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+              OUT="docs/firmware/$ENV"; B=".pio/build/$ENV"; mkdir -p "$OUT"
+              cp "$B/bootloader.bin" "$OUT/"
+              cp "$B/partitions.bin" "$OUT/"
+              cp "$B/firmware.bin"   "$OUT/"
+              BA="$(find "$HOME/.platformio/packages" -name boot_app0.bin | head -1)"
+              [ -n "$BA" ] && cp "$BA" "$OUT/boot_app0.bin"
+              echo "built $ENV"
+            else
+              echo "::warning::firmware build failed for $ENV (board will fall back to manual upload)"
+            fi
+            echo "::endgroup::"
           done
-          echo "Published firmware:"; find docs/firmware -type f 2>/dev/null || echo "(none built)"
+          echo "Published firmware:"; find docs/firmware -type f 2>/dev/null || echo "(none)"
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
       - id: deployment
         uses: actions/deploy-pages@v4
