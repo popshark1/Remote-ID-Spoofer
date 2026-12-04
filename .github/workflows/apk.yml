@@ -95,6 +95,7 @@ jobs:
             "fallbackType": "customtabs",
             "appVersionName": "1.0.0",
             "appVersionCode": 1,
+            "splashScreenFadeOutDuration": 300,
             "signingKey": { "path": "./android.keystore", "alias": "android" },
             "enableNotifications": false,
             "features": {},
