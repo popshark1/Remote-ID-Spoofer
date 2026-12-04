@@ -180,13 +180,12 @@ static void ledColor(uint8_t r, uint8_t g, uint8_t b) {
 
 #else
 
+static void ledOn()  { if (!ledMuted) digitalWrite(LED_PIN, LED_ON); }
+static void ledOff() { digitalWrite(LED_PIN, LED_OFF); }
 static void ledInit() {
     pinMode(LED_PIN, OUTPUT);
     ledOff();
 }
-
-static void ledOn()  { if (!ledMuted) digitalWrite(LED_PIN, LED_ON); }
-static void ledOff() { digitalWrite(LED_PIN, LED_OFF); }
 static void ledFlash(int ms) {
     if (ledMuted) return;
     ledOn(); delay(ms); ledOff();
