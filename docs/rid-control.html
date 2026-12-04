@@ -19,6 +19,11 @@
   .leaflet-container{background:#0a0a0f!important;}
   /* darken the OSM basemap to match the tactical theme (basemap only; markers/lines live in other panes) */
   .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.95) saturate(0.6);}
+  #mapHint{display:none;position:absolute;bottom:72px;left:50%;transform:translateX(-50%);z-index:1200;
+    background:rgba(255,0,255,0.14);border:1px solid rgba(255,0,255,0.55);color:#FF66FF;
+    padding:11px 18px;border-radius:9px;font-size:13.5px;font-family:'JetBrains Mono',monospace;
+    text-align:center;max-width:90vw;line-height:1.5;box-shadow:0 4px 22px rgba(0,0,0,0.55);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
   .leaflet-control-attribution{display:none!important;}
   .leaflet-control-zoom{border:none!important;}
   .leaflet-control-zoom a{background:rgba(10,10,15,0.9)!important;color:#7DF9FF!important;border:1px solid rgba(125,249,255,0.2)!important;font-family:'JetBrains Mono',monospace!important;}
@@ -205,11 +210,21 @@
     else if(mobilePanel==='right'){rp.classList.remove('mobile-open');mobilePanel=null;btn.textContent='[=] Panels';}
     else{mobilePanel='left';lp.classList.add('mobile-open');btn.textContent='SWARM >';}
   }
+  function closePanelsMobile(){
+    var lp=document.getElementById('leftPanel'),rp=document.getElementById('rightPanel'),btn=document.getElementById('panelToggle');
+    if(lp)lp.classList.remove('mobile-open');if(rp)rp.classList.remove('mobile-open');
+    mobilePanel=null;if(btn)btn.textContent='[=] Panels';
+  }
+  var _hintT=null;
+  function showHint(msg,ms){var h=document.getElementById('mapHint');if(!h)return;h.innerHTML=msg;h.style.display='block';
+    if(_hintT)clearTimeout(_hintT);if(ms){_hintT=setTimeout(function(){h.style.display='none';},ms);}}
+  function hideHint(){var h=document.getElementById('mapHint');if(h)h.style.display='none';if(_hintT){clearTimeout(_hintT);_hintT=null;}}
 </script>
 </head>
 <body>
 <div id="map"></div>
 <div id="statusTicker"><span class="ticker-dot"></span>SPOOFING ACTIVE</div>
+<div id="mapHint"></div>
 <button id="panelToggle" onclick="togglePanel()">[=] Panels</button>
 
 <!-- LEFT PANEL -->
@@ -603,12 +618,17 @@ document.getElementById('swarmPathMode').addEventListener('change',function(){
 });
 
 // ── map interaction ──
-document.getElementById('setPilot').onclick=function(){flash('setPilot');pilotSetMode=true;document.getElementById('setPilot').style.backgroundColor='#FF00FF';};
+document.getElementById('setPilot').onclick=function(){
+  flash('setPilot');pilotSetMode=true;document.getElementById('setPilot').style.backgroundColor='#FF00FF';
+  closePanelsMobile();  // reveal the map on mobile (panel is full-screen there)
+  showHint('📍 הקש על המפה כדי למקם את הטייס');
+};
 map.on('click',function(e){
   if(pilotSetMode){
     var ll=[e.latlng.lat,e.latlng.lng];
     if(pilotMarker)pilotMarker.setLatLng(ll);else pilotMarker=L.marker(ll,{icon:createIcon('PILOT')}).addTo(map);
     pilotSetMode=false;document.getElementById('setPilot').style.backgroundColor='';
+    showHint('✓ טייס מוקם — הקש על המפה כדי לשרטט מסלול, ואז Panels ← Play',4500);
   }else{
     path.push([e.latlng.lat,e.latlng.lng]);poly.setLatLngs(path);
     waypointMarkers.push(L.circleMarker([e.latlng.lat,e.latlng.lng],{radius:6,color:'#FF00FF',fillColor:'#FF00FF',fillOpacity:1}).addTo(map));
