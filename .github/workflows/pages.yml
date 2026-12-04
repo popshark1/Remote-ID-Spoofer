@@ -1,10 +1,12 @@
-name: Deploy phone tools to GitHub Pages
+name: Build firmware + deploy phone tools to GitHub Pages
 
 on:
   push:
     branches: [main, master]
     paths:
       - 'docs/**'
+      - 'src/**'
+      - 'platformio.ini'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -18,25 +20,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Compile firmware for every supported board so the web flasher can
+  # fetch a ready binary (no manual .bin upload needed).
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [seeed_xiao_esp32s3, seeed_xiao_esp32c5, m5stack_stamps3, luatos_esp32c3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+      - name: Build ${{ matrix.env }}
+        run: pio run -e ${{ matrix.env }}
+      - name: Collect flash binaries
+        run: |
+          set -e
+          OUT="fw/${{ matrix.env }}"
+          B=".pio/build/${{ matrix.env }}"
+          mkdir -p "$OUT"
+          cp "$B/bootloader.bin" "$OUT/"
+          cp "$B/partitions.bin" "$OUT/"
+          cp "$B/firmware.bin"   "$OUT/"
+          BOOT_APP0="$(find "$HOME/.platformio/packages" -name boot_app0.bin | head -1)"
+          cp "$BOOT_APP0" "$OUT/boot_app0.bin"
+          ls -l "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.env }}
+          path: fw/${{ matrix.env }}
+          if-no-files-found: warn
+
   deploy:
+    needs: firmware
+    if: always()
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/checkout@v4
+      - name: Download built firmware
+        uses: actions/download-artifact@v4
+        with:
+          path: _fw
+          pattern: firmware-*
+      - name: Stage firmware into docs/firmware/<env>/
+        run: |
+          mkdir -p docs/firmware
+          for d in _fw/firmware-*; do
+            [ -d "$d" ] || continue
+            env="$(basename "$d" | sed 's/^firmware-//')"
+            mkdir -p "docs/firmware/$env"
+            cp "$d"/*.bin "docs/firmware/$env/" 2>/dev/null || true
+          done
+          echo "Published firmware:"; find docs/firmware -type f 2>/dev/null || echo "(none built)"
+      - uses: actions/configure-pages@v5
         with:
           enablement: true
-
-      - name: Upload docs/ artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
