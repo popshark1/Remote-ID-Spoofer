@@ -89,8 +89,8 @@ jobs:
             "navigationDividerColorDark": "#0a0a0f",
             "backgroundColor": "#0a0a0f",
             "startUrl": "/Remote-ID-Spoofer/rid-control.html",
-            "iconUrl": "${SITE}/icons/icon-512.png",
-            "maskableIconUrl": "${SITE}/icons/icon-512-mask.png",
+            "iconUrl": "https://raw.githubusercontent.com/popshark1/Remote-ID-Spoofer/main/docs/icons/icon-512.png",
+            "maskableIconUrl": "https://raw.githubusercontent.com/popshark1/Remote-ID-Spoofer/main/docs/icons/icon-512-mask.png",
             "webManifestUrl": "${SITE}/manifest.json",
             "fallbackType": "customtabs",
             "appVersionName": "1.0.0",
@@ -114,9 +114,17 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: android123
           BUBBLEWRAP_KEY_PASSWORD: android123
         run: |
-          # regenerate the Android project from twa-manifest.json, then build
-          bubblewrap update --skipVersionUpgrade || true
-          bubblewrap build --skipPwaValidation
+          # regenerate the Android project from twa-manifest.json (retry: the
+          # icon fetch can hit a transient 503), then build non-interactively.
+          ok=0
+          for i in 1 2 3 4 5; do
+            if bubblewrap update --skipVersionUpgrade; then ok=1; break; fi
+            echo "::warning::bubblewrap update attempt $i failed (transient); retrying in 20s"
+            sleep 20
+          done
+          [ "$ok" = "1" ] || { echo "bubblewrap update failed after retries"; exit 1; }
+          # project + checksum now exist, so build won't prompt; pipe 'no' defensively
+          echo "no" | bubblewrap build --skipPwaValidation
           echo "--- artifacts ---"
           ls -la *.apk *.aab 2>/dev/null || true
 
