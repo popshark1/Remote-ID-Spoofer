@@ -55,6 +55,13 @@ jobs:
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > ~/.bubblewrap/config.json
           cat ~/.bubblewrap/config.json
+          # Bubblewrap's SDK check requires <sdk>/bin (or <sdk>/tools) to exist;
+          # on the runner the cmdline-tools live under cmdline-tools/latest/bin.
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ ! -e "$SDK/bin" ] && [ -d "$SDK/cmdline-tools/latest/bin" ]; then
+            ln -sfn "$SDK/cmdline-tools/latest/bin" "$SDK/bin"
+          fi
+          ls -la "$SDK/bin" | head -3
 
       - name: Generate a signing key
         run: |
