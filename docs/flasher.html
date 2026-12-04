@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote-ID-Spoofer · צורב דרך הדפדפן</title>
+<style>
+  :root{
+    --bg:#070b10; --panel:#0e141c; --panel2:#111a24; --line:#1d2a38;
+    --txt:#d7e3ee; --dim:#7f93a6; --acc:#22d3ee; --acc2:#0891b2;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{padding:14px 12px 40px;max-width:720px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 2px;letter-spacing:.3px}
+  h1 .rid{color:var(--acc)}
+  .sub{color:var(--dim);font-size:12.5px;margin-bottom:12px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
+    padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#0b121a;color:var(--dim)}
+  .badge b{color:var(--txt);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+  .dot.on{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+  .dot.off{background:var(--err)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin:11px 0}
+  .card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+    border-radius:50%;background:var(--acc2);color:#04181d;font-size:12px;font-weight:700;flex:0 0 auto}
+  label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 5px}
+  select,input[type=text],input[type=number]{width:100%;padding:11px 12px;border-radius:10px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;outline:none}
+  select:focus,input:focus{border-color:var(--acc)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .file{display:block;border:1.5px dashed var(--line);border-radius:11px;padding:16px;text-align:center;
+    background:var(--panel2);cursor:pointer}
+  .file.have{border-color:var(--ok);border-style:solid}
+  .file input{display:none}
+  .file .big{font-size:14px}.file .small{font-size:11.5px;color:var(--dim);margin-top:4px}
+  .chk{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--txt);margin:10px 0 0}
+  .chk input{width:18px;height:18px;accent-color:var(--acc)}
+  button{font-family:inherit;border:none;border-radius:11px;font-size:15.5px;font-weight:600;
+    padding:14px;cursor:pointer;transition:.15s;width:100%}
+  .btn-main{background:var(--acc);color:#04181d}
+  .btn-main:active{background:var(--acc2)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .btns{display:flex;gap:10px;margin-top:6px}.btns>*{flex:1}
+  .prog{height:12px;background:#0a1017;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+  .prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .2s}
+  .pct{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center}
+  .term{background:#05080c;border:1px solid var(--line);border-radius:11px;padding:10px;
+    font-family:var(--mono);font-size:11.5px;line-height:1.55;height:190px;overflow:auto;
+    white-space:pre-wrap;word-break:break-word;color:#9fe8c8;direction:ltr;text-align:left}
+  .term .e{color:var(--err)}.term .w{color:var(--warn)}.term .i{color:var(--acc)}.term .s{color:var(--dim)}
+  .legal{font-size:11.5px;color:var(--dim);border:1px solid #3a2a12;background:#1a1203;border-radius:11px;padding:10px 12px}
+  .legal b{color:var(--warn)}
+  details summary{cursor:pointer;font-size:12.5px;color:var(--acc);margin-top:4px}
+  .parts-row{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+  .parts-row .off{flex:0 0 120px}
+  .parts-row .fl{flex:1}
+  .parts-row button{padding:11px;font-size:13px}
+  .hint{font-size:11.5px;color:var(--dim);margin-top:7px}
+  .foot{color:var(--dim);font-size:11px;text-align:center;margin-top:18px;line-height:1.7}
+  .foot a{color:var(--acc2)}
+  .nowrap{white-space:nowrap}
+  code{background:#0a1017;padding:1px 5px;border-radius:5px;font-family:var(--mono);font-size:11.5px;color:var(--acc)}
+</style>
+</head>
+<body>
+  <h1><span class="rid">Remote-ID-Spoofer</span> · צורב דרך הדפדפן</h1>
+  <div class="sub">צריבת firmware ל-ESP32 ישירות מהפלאפון או מהמחשב — בלי להתקין כלום.</div>
+  <div id="env" class="badge"><span class="dot" id="envdot"></span><span id="envtxt">בודק תמיכת דפדפן…</span></div>
+
+  <div class="card">
+    <div class="legal"><b>⚠ אזהרה משפטית.</b> שידור אותות Remote ID מזויפים אסור בחוק במדינות רבות
+    ועלול להוות עבירה פלילית. הכלי מיועד למחקר, לימוד ובדיקות אבטחה מורשות בלבד. האחריות המלאה על
+    עמידה בחוק ועל השימוש — עליך. אין לשדר ליד שדות תעופה או מרחב אווירי פעיל.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span> בחירת לוח</h2>
+    <label>סוג הלוח</label>
+    <select id="board">
+      <option value="s3">Seeed XIAO ESP32-S3 (2.4GHz)</option>
+      <option value="c5">Seeed XIAO ESP32-C5 (2.4+5GHz)</option>
+      <option value="stamps3">M5Stack Stamp S3 (2.4GHz)</option>
+      <option value="c3">LuatOS ESP32-C3 (2.4GHz)</option>
+    </select>
+    <div class="hint" id="boardhint"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> קובץ ה-Firmware</h2>
+    <div id="serverFw" style="margin-bottom:12px;">
+      <label>Firmware מוכן מהשרת (build אחרון של CI ללוח שנבחר)</label>
+      <button class="btn-main" id="fetchFlash" style="margin-top:0;" onclick="flashBundled()">⬇ צרוב firmware מוכן</button>
+      <div class="hint" id="serverFwHint">זמין כשהדף מתארח ב-GitHub Pages. אחרת — העלה קובץ ידנית למטה.</div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:4px 0 12px;"></div>
+    <div id="mergedWrap">
+      <label>או קובץ מאוחד ידני (merged .bin) — נצרב לכתובת <code>0x0</code></label>
+      <label class="file" id="fileLbl" for="fw">
+        <div class="big" id="fileName">בחר / צלם קובץ .bin</div>
+        <div class="small" id="fileSize">לחיצה תפתח את מנהל הקבצים בטלפון</div>
+        <input id="fw" type="file" accept=".bin,application/octet-stream">
+      </label>
+    </div>
+
+    <details id="advWrap">
+      <summary>מתקדם — צריבת חלקים נפרדים (bootloader / partitions / app)</summary>
+      <div class="hint">במצב זה הקובץ המאוחד מתעלם. הוסף כל חלק עם הכתובת שלו.
+        ברירות מחדל ל-S3/C3/C5: <code>0x0</code> bootloader · <code>0x8000</code> partitions ·
+        <code>0xe000</code> boot_app0 · <code>0x10000</code> firmware.</div>
+      <div id="parts"></div>
+      <button class="btn-ghost" id="addPart" style="margin-top:10px">+ הוסף חלק</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span> חיבור וצריבה</h2>
+    <div class="row">
+      <div>
+        <label>מהירות (baud)</label>
+        <select id="baud">
+          <option value="115200">115200 (בטוח)</option>
+          <option value="230400">230400</option>
+          <option value="460800">460800</option>
+          <option value="921600" selected>921600 (מהיר)</option>
+        </select>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="eraseAll"> מחיקת כל הזיכרון לפני צריבה (erase all)</label>
+    <label class="chk"><input type="checkbox" id="filterEsp" checked> הצג רק התקני Espressif (VID 303a)</label>
+
+    <div class="btns">
+      <button class="btn-main" id="connect">חבר לוח</button>
+      <button class="btn-ghost" id="disconnect" disabled>נתק</button>
+    </div>
+    <button class="btn-main" id="flash" disabled style="margin-top:10px">⚡ צרוב עכשיו</button>
+
+    <div class="prog"><i id="bar"></i></div>
+    <div class="pct" id="pct">מוכן</div>
+    <div class="hint">אם הלוח לא נכנס למצב צריבה אוטומטית: החזק את כפתור <b>BOOT</b>
+      (ב-Stamp S3 הכפתור <b>G0</b>) בזמן החיבור, שחרר, ונסה שוב.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">›_</span> יומן</h2>
+    <div class="term" id="term"></div>
+  </div>
+
+  <div class="foot">
+    פועל עם <span class="nowrap">esptool-js</span> + <span class="nowrap">web-serial-polyfill</span>.
+    בפלאפון: Chrome אנדרואיד + כבל <b>USB-OTG</b>. במחשב: Chrome / Edge.
+    <br>iPhone אינו נתמך (אין Web Serial/WebUSB ב-Safari).
+  </div>
+
+<script type="module">
+import { ESPLoader, Transport } from "https://cdn.jsdelivr.net/npm/esptool-js@0.7.0/+esm";
+import { serial as usbSerial } from "https://cdn.jsdelivr.net/npm/web-serial-polyfill@1.0.15/+esm";
+
+const $ = s => document.querySelector(s);
+const ESP_VID = 0x303a;
+
+const BOARDS = {
+  s3:      {name:"Seeed XIAO ESP32-S3", family:"ESP32-S3", env:"seeed_xiao_esp32s3",
+            hint:"USB נייטיב. אם לא מזוהה — החזק BOOT בזמן חיבור."},
+  c5:      {name:"Seeed XIAO ESP32-C5", family:"ESP32-C5", env:"seeed_xiao_esp32c5",
+            hint:"דו-תחומי 2.4+5GHz. USB-Serial-JTAG נייטיב."},
+  stamps3: {name:"M5Stack Stamp S3", family:"ESP32-S3", env:"m5stack_stamps3",
+            hint:"אם לא מזוהה — החזק G0 בזמן חיבור ה-USB ושחרר."},
+  c3:      {name:"LuatOS ESP32-C3", family:"ESP32-C3", env:"luatos_esp32c3",
+            hint:"USB-Serial-JTAG נייטיב."},
+};
+// standard Arduino-ESP32 flash offsets for S3/C3/C5 (bootloader at 0x0)
+const FW_PARTS=[["bootloader.bin",0x0],["partitions.bin",0x8000],["boot_app0.bin",0xe000],["firmware.bin",0x10000]];
+
+// ---------- terminal ----------
+const termEl = $("#term");
+function log(msg, cls=""){ const s=document.createElement("span"); if(cls)s.className=cls;
+  s.textContent=msg+"\n"; termEl.appendChild(s); termEl.scrollTop=termEl.scrollHeight; }
+const espTerminal = {
+  clean(){ termEl.textContent=""; },
+  writeLine(d){ log(String(d)); },
+  write(d){ const s=document.createElement("span"); s.textContent=String(d);
+            termEl.appendChild(s); termEl.scrollTop=termEl.scrollHeight; },
+};
+
+// ---------- env detection ----------
+const hasSerial = ("serial" in navigator);
+const hasUSB = ("usb" in navigator);
+let transportMode = hasSerial ? "serial" : (hasUSB ? "usb" : null);
+(function(){
+  const dot=$("#envdot"), txt=$("#envtxt");
+  if(transportMode==="serial"){ dot.className="dot on"; txt.innerHTML='מצב חיבור: <b>Web Serial</b> (מחשב / אנדרואיד 17+)'; }
+  else if(transportMode==="usb"){ dot.className="dot on"; txt.innerHTML='מצב חיבור: <b>WebUSB</b> (אנדרואיד + OTG)'; }
+  else { dot.className="dot off"; txt.innerHTML='הדפדפן אינו תומך — פתח ב-<b>Chrome</b> (אנדרואיד/מחשב) או Edge'; }
+})();
+
+// ---------- board hint ----------
+const boardSel=$("#board"), boardHint=$("#boardhint");
+function refreshHint(){ boardHint.textContent = BOARDS[boardSel.value].hint; }
+boardSel.addEventListener("change",refreshHint); refreshHint();
+
+// ---------- merged file ----------
+let mergedFile=null;
+$("#fw").addEventListener("change", e=>{
+  mergedFile = e.target.files[0]||null;
+  if(mergedFile){ $("#fileLbl").classList.add("have"); $("#fileName").textContent=mergedFile.name;
+    $("#fileSize").textContent=(mergedFile.size/1024).toFixed(1)+" KB"; }
+  updateFlashBtn();
+});
+
+// ---------- advanced parts ----------
+const partsEl=$("#parts"); const DEFAULT_OFFS=["0x0","0x8000","0xe000","0x10000"];
+let partIdx=0;
+function addPart(off){
+  const i=partIdx++;
+  const row=document.createElement("div"); row.className="parts-row"; row.dataset.i=i;
+  row.innerHTML=`<div class="off"><label>כתובת</label><input type="text" class="poff" value="${off||"0x10000"}" inputmode="latin"></div>
+    <div class="fl"><label>קובץ .bin</label><label class="file" style="padding:11px"><span class="pn">בחר קובץ</span>
+      <input type="file" class="pf" accept=".bin,application/octet-stream"></label></div>
+    <button class="btn-ghost rm">✕</button>`;
+  partsEl.appendChild(row);
+  row.querySelector(".pf").addEventListener("change",ev=>{
+    const f=ev.target.files[0]; row.querySelector(".pn").textContent=f?f.name:"בחר קובץ"; row._file=f; updateFlashBtn();});
+  row.querySelector(".rm").addEventListener("click",()=>{row.remove();updateFlashBtn();});
+}
+$("#addPart").addEventListener("click",()=>addPart(DEFAULT_OFFS[Math.min(partIdx,3)]));
+const advWrap=$("#advWrap");
+advWrap.addEventListener("toggle",()=>{ if(advWrap.open && partIdx===0){DEFAULT_OFFS.forEach(o=>addPart(o));} updateFlashBtn(); });
+
+function advActive(){ return advWrap.open && partsEl.querySelectorAll(".parts-row").length>0; }
+function collectParts(){
+  const out=[];
+  partsEl.querySelectorAll(".parts-row").forEach(r=>{
+    const off=parseInt(r.querySelector(".poff").value,16);
+    if(r._file && !isNaN(off)) out.push({file:r._file, address:off});
+  });
+  return out;
+}
+
+// ---------- flash button state ----------
+let loader=null, transport=null, port=null, connected=false, busy=false;
+function updateFlashBtn(){
+  let hasFw = advActive() ? collectParts().length>0 : !!mergedFile;
+  $("#flash").disabled = !(connected && hasFw && !busy);
+}
+
+// ---------- progress ----------
+function setProg(p, text){ $("#bar").style.width=(p*100).toFixed(1)+"%"; if(text!=null)$("#pct").textContent=text; }
+
+// ---------- connect ----------
+$("#connect").addEventListener("click", async ()=>{
+  if(!transportMode){ log("הדפדפן אינו תומך ב-Web Serial / WebUSB.","e"); return; }
+  if(connected){ return; }
+  const filters = $("#filterEsp").checked ? [{usbVendorId:ESP_VID}] : [];
+  try{
+    busy=true; $("#connect").disabled=true;
+    log("מבקש הרשאת גישה להתקן…","i");
+    if(transportMode==="serial"){
+      port = await navigator.serial.requestPort(filters.length?{filters}:{});
+    }else{
+      port = await usbSerial.requestPort(filters.length?{filters}:{});
+    }
+    log("נבחר התקן. מתחבר…","i");
+    transport = new Transport(port, true);
+    const baud = parseInt($("#baud").value,10);
+    loader = new ESPLoader({transport, baudrate:baud, terminal:espTerminal, debugLogging:false});
+    const chip = await loader.main();
+    connected=true;
+    log("מחובר ל: "+chip, "i");
+    const fam = BOARDS[boardSel.value].family;
+    if(chip && fam && !chip.toUpperCase().includes(fam.replace("ESP32-","").toUpperCase())){
+      log("⚠ שים לב: הצ'יפ שזוהה ("+chip+") לא תואם ללוח שנבחר ("+fam+"). ודא בחירה נכונה.","w");
+    }
+    $("#connect").textContent="מחובר ✓";
+    $("#disconnect").disabled=false;
+    setProg(0,"מחובר — מוכן לצריבה");
+  }catch(err){
+    log("חיבור נכשל: "+(err&&err.message?err.message:err),"e");
+    if(/No port selected|No device selected|cancel/i.test(String(err))) log("לא נבחר התקן. ודא שהכבל מחובר (OTG בפלאפון).","s");
+    else log("נסה: החזק BOOT/G0 בזמן חיבור, ודא כבל נתונים (לא טעינה בלבד).","s");
+    try{ await cleanup(); }catch(_){}
+    $("#connect").disabled=false;
+  }finally{ busy=false; updateFlashBtn(); }
+});
+
+$("#disconnect").addEventListener("click", async ()=>{ await cleanup(); log("נותק.","s"); });
+
+async function cleanup(){
+  try{ if(transport) await transport.disconnect(); }catch(_){}
+  try{ if(port && port.close) await port.close(); }catch(_){}
+  loader=null; transport=null; port=null; connected=false;
+  $("#connect").disabled=false; $("#connect").textContent="חבר לוח";
+  $("#disconnect").disabled=true; updateFlashBtn(); setProg(0,"מוכן");
+}
+
+// ---------- flash core ----------
+async function doFlash(fileArray){
+  if(!connected||busy) return;
+  busy=true; updateFlashBtn(); $("#flash").disabled=true; $("#fetchFlash").disabled=true;
+  try{
+    const totalBytes=fileArray.reduce((a,f)=>a+f.data.length,0);
+    log("סה\"כ "+(totalBytes/1024).toFixed(1)+" KB. מתחיל…","i");
+    setProg(0,"צורב… 0%");
+    await loader.writeFlash({
+      fileArray,
+      flashSize:"keep", flashMode:"keep", flashFreq:"keep",
+      eraseAll: $("#eraseAll").checked,
+      compress:true,
+      reportProgress:(i,written,total)=>{
+        const p = total? written/total : 0;
+        setProg(p, "צורב קובץ "+(i+1)+"/"+fileArray.length+" · "+(p*100).toFixed(0)+"%");
+      },
+    });
+    setProg(1,"✓ נצרב בהצלחה! מאתחל את הלוח…");
+    log("צריבה הושלמה בהצלחה.","i");
+    try{ await loader.after(); log("הלוח אותחל מחדש — רץ את ה-firmware.","i"); }
+    catch(e){ log("אתחול אוטומטי נכשל — נתק וחבר מחדש את הלוח ידנית.","w"); }
+    $("#pct").textContent="✓ הושלם";
+  }catch(err){
+    log("צריבה נכשלה: "+(err&&err.message?err.message:err),"e");
+    setProg(0,"שגיאה");
+  }finally{ busy=false; updateFlashBtn(); $("#fetchFlash").disabled=false; }
+}
+
+// ---------- manual flash (uploaded merged file / advanced parts) ----------
+$("#flash").addEventListener("click", async ()=>{
+  if(!connected||busy) return;
+  const fileArray=[];
+  if(advActive()){
+    for(const p of collectParts()){ fileArray.push({data:new Uint8Array(await p.file.arrayBuffer()), address:p.address}); }
+    log("מצב חלקים: "+fileArray.length+" קבצים.","i");
+  }else{
+    fileArray.push({data:new Uint8Array(await mergedFile.arrayBuffer()), address:0});
+    log("צורב קובץ מאוחד לכתובת 0x0 ("+mergedFile.name+").","i");
+  }
+  await doFlash(fileArray);
+});
+
+// ---------- fetch latest CI build from the host (GitHub Pages) and flash ----------
+window.flashBundled = async function(){
+  if(busy) return;
+  if(!connected){ log("חבר קודם את הלוח (כפתור חבר לוח).","e"); alert("חבר קודם את הלוח (Connect)."); return; }
+  const env=BOARDS[boardSel.value].env;
+  log("מוריד firmware מהשרת עבור "+env+"…","i");
+  $("#fetchFlash").disabled=true;
+  try{
+    const fileArray=[];
+    for(const part of FW_PARTS){
+      const name=part[0], addr=part[1];
+      const r=await fetch("firmware/"+env+"/"+name,{cache:"no-store"});
+      if(!r.ok) throw new Error(name+" → HTTP "+r.status);
+      const buf=await r.arrayBuffer();
+      fileArray.push({data:new Uint8Array(buf), address:addr});
+      log("  "+name+" @ 0x"+addr.toString(16)+" ("+(buf.byteLength/1024).toFixed(1)+" KB)","s");
+    }
+    await doFlash(fileArray);
+  }catch(e){
+    log("לא נמצא build מוכן: "+(e&&e.message?e.message:e),"e");
+    log("ודא שהדף מתארח ב-Pages ושה-build של הלוח הצליח, או העלה קובץ ידנית.","w");
+    setProg(0,"אין firmware מהשרת");
+  }finally{ $("#fetchFlash").disabled=false; }
+};
+</script>
+</body>
+</html>
