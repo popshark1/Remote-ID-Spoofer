@@ -134,7 +134,7 @@
       </div>
     </div>
     <label class="chk"><input type="checkbox" id="eraseAll"> מחיקת כל הזיכרון לפני צריבה (erase all)</label>
-    <label class="chk"><input type="checkbox" id="filterEsp" checked> הצג רק התקני Espressif (VID 303a)</label>
+    <label class="chk"><input type="checkbox" id="filterEsp"> סנן רק התקני Espressif (VID 303a) — השאר כבוי אם הלוח לא מופיע</label>
 
     <div class="btns">
       <button class="btn-main" id="connect">חבר לוח</button>
@@ -265,9 +265,10 @@ $("#connect").addEventListener("click", async ()=>{
     busy=true; $("#connect").disabled=true;
     log("מבקש הרשאת גישה להתקן…","i");
     if(transportMode==="serial"){
-      port = await navigator.serial.requestPort(filters.length?{filters}:{});
+      // {filters:[]} = show every serial port (no vendor filtering)
+      port = await navigator.serial.requestPort({filters});
     }else{
-      port = await usbSerial.requestPort(filters.length?{filters}:{});
+      port = await usbSerial.requestPort({filters});
     }
     log("נבחר התקן. מתחבר…","i");
     transport = new Transport(port, true);
@@ -285,7 +286,12 @@ $("#connect").addEventListener("click", async ()=>{
     setProg(0,"מחובר — מוכן לצריבה");
   }catch(err){
     log("חיבור נכשל: "+(err&&err.message?err.message:err),"e");
-    if(/No port selected|No device selected|cancel/i.test(String(err))) log("לא נבחר התקן. ודא שהכבל מחובר (OTG בפלאפון).","s");
+    if(/No port selected|No device selected|No compatible|cancel/i.test(String(err))){
+      log("לא נבחר התקן / לא נמצא תואם.","s");
+      log("• בטל את הסימון 'סנן רק Espressif' ונסה שוב (הלוח עשוי להתחבר דרך צ'יפ גשר CP2102/CH343).","s");
+      log("• נסה את פתח ה-USB-C השני של הלוח (הצד הנייטיב של ה-ESP).","s");
+      log("• ודא כבל נתונים (לא טעינה), ו-OTG בפלאפון.","s");
+    }
     else log("נסה: החזק BOOT/G0 בזמן חיבור, ודא כבל נתונים (לא טעינה בלבד).","s");
     try{ await cleanup(); }catch(_){}
     $("#connect").disabled=false;
