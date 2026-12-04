@@ -17,6 +17,8 @@
   body,html{height:100%;background:#0a0a0f;color:#c0ffc0;font-family:'JetBrains Mono','Courier New',monospace;overflow:hidden;}
   #map{position:absolute;top:0;bottom:0;left:0;right:0;z-index:1;}
   .leaflet-container{background:#0a0a0f!important;}
+  /* darken the OSM basemap to match the tactical theme (basemap only; markers/lines live in other panes) */
+  .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.95) saturate(0.6);}
   .leaflet-control-attribution{display:none!important;}
   .leaflet-control-zoom{border:none!important;}
   .leaflet-control-zoom a{background:rgba(10,10,15,0.9)!important;color:#7DF9FF!important;border:1px solid rgba(125,249,255,0.2)!important;font-family:'JetBrains Mono',monospace!important;}
@@ -389,7 +391,7 @@ updateConnUI();
 //  APP LOGIC  (ported from spoofer.py embedded UI, MIT)
 // ═══════════════════════════════════════════════════════════════
 var map=L.map('map',{attributionControl:false}).setView([39.8,-98.6],4);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',crossOrigin:true,attribution:'&copy; OpenStreetMap'}).addTo(map);
 
 var waypointMarkers=[],path=[],poly=L.polyline(path,{color:'lime'}).addTo(map);
 var loopLine=null,pilotSetMode=false,pilotMarker,droneMarker,simIndex=null;
