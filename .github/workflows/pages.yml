@@ -42,7 +42,7 @@ jobs:
       - name: Build firmware for all boards
         run: |
           set +e
-          for ENV in seeed_xiao_esp32s3 seeed_xiao_esp32c5 m5stack_stamps3 luatos_esp32c3; do
+          for ENV in seeed_xiao_esp32s3 seeed_xiao_esp32c5 esp32c5_wifi6_kit m5stack_stamps3 luatos_esp32c3; do
             echo "::group::build $ENV"
             pio run -e "$ENV"
             rc=$?

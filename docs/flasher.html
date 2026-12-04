@@ -86,6 +86,7 @@
     <select id="board">
       <option value="s3">Seeed XIAO ESP32-S3 (2.4GHz)</option>
       <option value="c5">Seeed XIAO ESP32-C5 (2.4+5GHz)</option>
+      <option value="c5kit">ESP32-C5-WIFI6-KIT / DevKitC-1 (2.4+5GHz, 32MB)</option>
       <option value="stamps3">M5Stack Stamp S3 (2.4GHz)</option>
       <option value="c3">LuatOS ESP32-C3 (2.4GHz)</option>
     </select>
@@ -170,6 +171,8 @@ const BOARDS = {
             hint:"USB נייטיב. אם לא מזוהה — החזק BOOT בזמן חיבור."},
   c5:      {name:"Seeed XIAO ESP32-C5", family:"ESP32-C5", env:"seeed_xiao_esp32c5",
             hint:"דו-תחומי 2.4+5GHz. USB-Serial-JTAG נייטיב."},
+  c5kit:   {name:"ESP32-C5-WIFI6-KIT / DevKitC-1", family:"ESP32-C5", env:"esp32c5_wifi6_kit",
+            hint:"דו-תחומי, 32MB flash, LED RGB ב-GPIO27. אם לא מזוהה — החזק BOOT בזמן חיבור."},
   stamps3: {name:"M5Stack Stamp S3", family:"ESP32-S3", env:"m5stack_stamps3",
             hint:"אם לא מזוהה — החזק G0 בזמן חיבור ה-USB ושחרר."},
   c3:      {name:"LuatOS ESP32-C3", family:"ESP32-C3", env:"luatos_esp32c3",

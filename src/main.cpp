@@ -11,7 +11,7 @@
 #include "opendroneid.h"
 #include "odid_wifi.h"
 
-#if defined(M5STAMP_S3)
+#if defined(M5STAMP_S3) || defined(ESP32C5_DEVKIT)
   #include <Adafruit_NeoPixel.h>
 #endif
 
@@ -45,6 +45,19 @@
   #define DUAL_BAND   false
   #define USE_NEOPIXEL false
   #define BOARD_NAME  "LuatOS ESP32-C3 (2.4GHz)"
+
+#elif defined(ESP32C5_DEVKIT)
+  // ESP32-C5-DevKitC-1 / Waveshare ESP32-C5-WIFI6-KIT (N*R8):
+  // addressable WS2812 RGB on GPIO27, no onboard buzzer (wire your own on GPIO1), dual-band
+  #define NEOPIXEL_PIN  27
+  #define NEOPIXEL_NUM  1
+  #define BUZZER_PIN    1
+  #define LED_PIN       -1
+  #define LED_ON        LOW
+  #define LED_OFF       HIGH
+  #define DUAL_BAND     true
+  #define USE_NEOPIXEL  true
+  #define BOARD_NAME    "ESP32-C5 DevKitC / Waveshare WIFI6-KIT (Dual-Band)"
 #else
   #define BUZZER_PIN    3
   #define LED_PIN       21
